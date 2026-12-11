@@ -11,19 +11,24 @@ HunterHawk’s DeepSeek Harness plugin collection and market index.
 ## Market index
 
 - Index file: [`market/index.json`](market/index.json)
-- Public URL (GitHub raw, `main` branch):
+- Index URL after the repository is **public** (GitHub raw, `main` branch):
 
 ```text
 https://raw.githubusercontent.com/hunterhawk/dsh-plugins/main/market/index.json
 ```
 
+DeepSeek Harness fetches the index over anonymous HTTPS. A **private** GitHub repository will 404 on that raw URL, so Discover cannot load it. For multi-machine install via Discover, set the repository visibility to Public (or host `market/index.json` on another publicly readable HTTPS URL and keep the Git install source reachable with credentials).
+
 ## Install on another computer
 
-1. In DeepSeek Harness, enable **Custom plugin indexes** (Plugins → Experimental).
-2. Open **Plugins → Discover** and add the index URL above.
-3. Install **macOS session notifications**.
-4. Allow notifications for **DeepSeek Harness** when macOS prompts.
-5. Refresh the page, then verify with a question / approval / finished task.
+1. Make sure the index URL is publicly readable.
+2. In DeepSeek Harness, enable **Custom plugin indexes** (Plugins → Experimental).
+3. Open **Plugins → Discover** and add the index URL above.
+4. Install **macOS session notifications**.
+5. Allow notifications for **DeepSeek Harness** when macOS prompts.
+6. Refresh the page, then verify with a question / approval / finished task.
+
+If the Git source repository is private, each machine also needs GitHub credentials so `git` can clone the pinned commit during install.
 
 ## Update a plugin
 
