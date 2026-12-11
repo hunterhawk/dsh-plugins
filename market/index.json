@@ -52,12 +52,12 @@
       },
       "versions": [
         {
-          "version": "1.0.1",
-          "publishTimestamp": 1796959491,
+          "version": "1.0.2",
+          "publishTimestamp": 1796970401,
           "source": {
             "type": "git",
             "url": "https://github.com/hunterhawk/dsh-plugins.git",
-            "commit": "f5811df5cdf123a719a6b84b132bba9c5eb7725a",
+            "commit": "b8f48a39aa8a44da1a508075edaa83437fb52d4c",
             "path": "plugins/macos-session-notify"
           },
           "engines": {
