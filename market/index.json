@@ -57,7 +57,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/hunterhawk/dsh-plugins.git",
-            "commit": "0000000000000000000000000000000000000000",
+            "commit": "f5811df5cdf123a719a6b84b132bba9c5eb7725a",
             "path": "plugins/macos-session-notify"
           },
           "engines": {
