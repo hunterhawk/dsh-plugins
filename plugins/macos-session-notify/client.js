@@ -2,7 +2,7 @@ window.__ModuleLoader__.load({
   id: '@hunterhawk/macos-session-notify',
   factory(require) {
     return {
-      inject: ['remote', 'sessions'],
+      inject: ['remote', 'sessions', 'uiSession'],
       apply(ctx) {
         const DEFAULTS = {
           notifyOnApproval: true,
@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
         }
 
         const seenRunning = new Map()
+        const seenPending = new Set()
         let permissionRequested = false
 
         function truncate(text, max) {
@@ -54,18 +55,7 @@ window.__ModuleLoader__.load({
           }
         }
 
-        function shouldAlertNow() {
-          // Always alert for attention requests; users often leave the window open but unfocused.
-          try {
-            if (typeof document !== 'undefined' && document.hidden) return true
-            if (typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus()) return true
-          } catch {}
-          // Still notify even when focused: permission/question prompts are easy to miss in another tab/panel.
-          return true
-        }
-
-        function notify(title, body, { force = false } = {}) {
-          if (!force && !shouldAlertNow()) return
+        function notify(title, body) {
           if (typeof Notification === 'undefined') return
           void ensurePermission().then((permission) => {
             if (permission !== 'granted') return
@@ -75,7 +65,6 @@ window.__ModuleLoader__.load({
                 tag: `dsh-macos-session-notify:${title}:${body.slice(0, 40)}`,
                 renotify: true,
               })
-              // Best-effort: clicking focuses the app window.
               n.onclick = () => {
                 try { window.focus() } catch {}
                 try { n.close() } catch {}
@@ -87,15 +76,15 @@ window.__ModuleLoader__.load({
         }
 
         function approvalBody(request) {
-          const reason = pickLocalized(request.displayReason) || request.reason
-          const tool = request.toolName ? `工具 ${request.toolName}` : '权限确认'
+          const reason = pickLocalized(request && request.displayReason) || (request && request.reason)
+          const tool = request && request.toolName ? `工具 ${request.toolName}` : '权限确认'
           const bits = [tool]
           if (reason) bits.push(truncate(reason, 120))
           return bits.join(' · ')
         }
 
         function questionBody(request) {
-          const first = Array.isArray(request.questions) ? request.questions[0] : undefined
+          const first = request && Array.isArray(request.questions) ? request.questions[0] : undefined
           const intent = first && first.intent && first.intent.kind
           const prefix = intent === 'approval'
             ? '需要确认权限'
@@ -108,26 +97,73 @@ window.__ModuleLoader__.load({
           return bits.join(' · ')
         }
 
+        function notifyPending(sessionId, pending) {
+          const kind = pending && pending.kind
+          const key = pending && pending.key
+          if (!kind || !key) return
+          const dedupe = `${kind}:${key}`
+          if (seenPending.has(dedupe)) return
+          seenPending.add(dedupe)
+
+          const meta = sessionMeta(sessionId)
+          if (kind === 'approval') {
+            if (!DEFAULTS.notifyOnApproval) return
+            notify('需要权限确认', `等待确认 · ${meta.label}`)
+            return
+          }
+          if (kind === 'question' || kind === 'plan-review') {
+            if (!DEFAULTS.notifyOnQuestion) return
+            notify(
+              kind === 'plan-review' ? '需要审阅计划' : '需要你的回答',
+              `等待你的回复 · ${meta.label}`,
+            )
+          }
+        }
+
+        function prunePending(snapshot) {
+          const live = new Set()
+          for (const status of snapshot.values()) {
+            const pending = status && status.pendingInteraction
+            if (pending && pending.kind && pending.key) live.add(`${pending.kind}:${pending.key}`)
+          }
+          for (const key of [...seenPending]) {
+            if (!live.has(key)) seenPending.delete(key)
+          }
+        }
+
         ctx.effect(() => {
+          // Best-effort early waterfall listeners. Official approval/question UIs may
+          // claim these events first; the uiSession pendingInteraction path below is
+          // the reliable fallback that still fires after they claim.
           const stopApproval = ctx.remote.$on('approval/request', function (request, next) {
-            if (DEFAULTS.notifyOnApproval) {
-              const scopeId = ctx.sessions.scopeOf ? ctx.sessions.scopeOf(this) : undefined
-              const meta = sessionMeta(scopeId || '')
-              notify('需要权限确认', `${approvalBody(request)} · ${meta.label}`)
+            try {
+              if (DEFAULTS.notifyOnApproval) {
+                let scopeId
+                try { scopeId = ctx.sessions.scopeOf(this) } catch {}
+                const meta = sessionMeta(scopeId || '')
+                notify('需要权限确认', `${approvalBody(request)} · ${meta.label}`)
+              }
+            } catch (error) {
+              console.warn('[macos-session-notify] approval listener failed', error)
             }
             return next()
           })
 
           const stopQuestions = ctx.remote.$on('user-questions/request', function (request, next) {
-            if (DEFAULTS.notifyOnQuestion) {
-              const scopeId = ctx.sessions.scopeOf ? ctx.sessions.scopeOf(this) : undefined
-              const meta = sessionMeta(scopeId || '')
-              notify('需要你的回答', `${questionBody(request)} · ${meta.label}`)
+            try {
+              if (DEFAULTS.notifyOnQuestion) {
+                let scopeId
+                try { scopeId = ctx.sessions.scopeOf(this) } catch {}
+                const meta = sessionMeta(scopeId || '')
+                notify('需要你的回答', `${questionBody(request)} · ${meta.label}`)
+              }
+            } catch (error) {
+              console.warn('[macos-session-notify] question listener failed', error)
             }
             return next()
           })
 
-          const stopStatus = ctx.remote.$on('api-session/status', (sessionId, running) => {
+          const stopRemoteStatus = ctx.remote.$on('api-session/status', (sessionId, running) => {
             const id = String(sessionId || '')
             if (!id) return
 
@@ -151,11 +187,25 @@ window.__ModuleLoader__.load({
             notify('任务已完成', `会话 ${meta.label} 已结束本轮工作`)
           })
 
+          const scanPending = () => {
+            try {
+              const snapshot = ctx.uiSession.sessionStatus.getSnapshot()
+              for (const [sessionId, status] of snapshot.entries()) {
+                if (status && status.pendingInteraction) notifyPending(sessionId, status.pendingInteraction)
+              }
+              prunePending(snapshot)
+            } catch (error) {
+              console.warn('[macos-session-notify] pendingInteraction scan failed', error)
+            }
+          }
+
+          const stopUiStatus = ctx.uiSession.sessionStatus.subscribe(scanPending)
+          scanPending()
+
           if (DEFAULTS.selfTestOnLoad) {
-            // One-shot verification after the Client half activates.
             void ensurePermission().then((permission) => {
               if (permission === 'granted') {
-                notify('macOS 会话通知已启用', '之后在权限确认、提问或主会话完成时会提醒你', { force: true })
+                notify('macOS 会话通知已启用', '之后在权限确认、提问或主会话完成时会提醒你')
               } else if (permission === 'denied') {
                 console.warn('[macos-session-notify] Notification permission denied for DeepSeek Harness')
               } else if (permission === 'unsupported') {
@@ -167,8 +217,10 @@ window.__ModuleLoader__.load({
           return () => {
             stopApproval()
             stopQuestions()
-            stopStatus()
+            stopRemoteStatus()
+            stopUiStatus()
             seenRunning.clear()
+            seenPending.clear()
           }
         })
       },
