@@ -1,0 +1,8 @@
+- insert:
+    - id: macos-session-notify
+      name: '@hunterhawk/macos-session-notify'
+      config:
+        notifyOnApproval: true
+        notifyOnQuestion: true
+        notifyOnIdle: true
+        notifySubagentIdle: false

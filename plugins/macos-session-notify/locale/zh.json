@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "macOS 会话通知",
+    "description": "在会话需要权限确认、向你提问，或主会话任务完成时，由 DeepSeek Harness 通过 macOS 通知中心提醒你。子代理完成不打扰；子代理提问仍会通知。请允许本应用的通知权限。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

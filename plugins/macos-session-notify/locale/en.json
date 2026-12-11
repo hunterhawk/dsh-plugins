@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "macOS session notifications",
+    "description": "Sends macOS Notification Center alerts from DeepSeek Harness when a session needs your approval, asks a question, or finishes a main-session task. Subagent completions stay quiet; subagent questions still notify. Allow notifications for DeepSeek Harness.",
+    "detail": "docs/DETAIL.md"
+  }
+}

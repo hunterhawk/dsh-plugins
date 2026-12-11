@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "title": {
+    "en": "HunterHawk DSH plugins",
+    "zh": "HunterHawk 的 DSH 插件"
+  },
+  "description": {
+    "en": "Personal DeepSeek Harness plugins maintained by HunterHawk.",
+    "zh": "HunterHawk 维护的 DeepSeek Harness 个人插件集合。"
+  },
+  "metadata": {
+    "categories": {
+      "desktop": {
+        "title": {
+          "en": "Desktop",
+          "zh": "桌面"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "@hunterhawk/macos-session-notify",
+      "title": {
+        "en": "macOS session notifications",
+        "zh": "macOS 会话通知"
+      },
+      "description": {
+        "en": "Notify when a session needs approval, asks a question, or finishes a main-session task. Subagent completions stay quiet; subagent questions still notify.",
+        "zh": "在会话需要权限确认、提问或主会话任务完成时发送 macOS 通知。子代理完成不打扰；子代理提问仍会通知。"
+      },
+      "icon": "../plugins/macos-session-notify/icon.svg",
+      "author": "HunterHawk",
+      "homepage": "https://github.com/hunterhawk/dsh-plugins/tree/main/plugins/macos-session-notify",
+      "repository": {
+        "url": "https://github.com/hunterhawk/dsh-plugins",
+        "directory": "plugins/macos-session-notify"
+      },
+      "metadata": {
+        "category": "desktop",
+        "keywords": [
+          "macos",
+          "notification",
+          "approval",
+          "question",
+          "idle"
+        ],
+        "labels": [],
+        "sortKeys": {}
+      },
+      "versions": [
+        {
+          "version": "1.0.1",
+          "publishTimestamp": 1796959491,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/hunterhawk/dsh-plugins.git",
+            "commit": "0000000000000000000000000000000000000000",
+            "path": "plugins/macos-session-notify"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.3"
+          }
+        }
+      ]
+    }
+  ]
+}
